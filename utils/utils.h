@@ -1,5 +1,6 @@
 ﻿#include <vector>
 #include <iostream>
+#include <cmath>
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 
@@ -36,11 +37,13 @@ struct Object {
     std::vector<int> points;
     std::vector<int> convex_hull;
     std::vector<Face> convex_hull_3d;
+    std::vector<Face> triangulation;
 };
 
 extern std::vector<Point> AllPoints;
 
 std::vector<int> gerarPontosAleatorios(int, bool);
+std::vector<int> gerarPontosAleatoriosComDistMin(int, float);
 
 float prodVetorial2d(Vector, Vector);
 Vector prodVetorial(Vector, Vector);
@@ -51,7 +54,13 @@ float prodEscalar(Vector, Vector);
 bool ccw(Vector, Vector);
 bool cw(Vector, Vector);
 
+bool edgeFind(Face&, Edge);
+
 std::vector<Object> carregarOBJ(const std::string&);
-void exportarOBJ(const std::string&, const std::vector<Object>&);
+void exportarOBJ(const std::string&, const std::vector<Object>&, bool, bool);
 void printPoints(std::vector<int>&);
-void printPolygon(std::vector<int>&, Color);
+void printObject(Object, float, bool, bool, bool, bool);
+void printPolygon(std::vector<int>&, std::vector<Face>&, Color, bool, bool, bool);
+
+Vector circumcenter(Vector, Vector, Vector);
+void drawDelaunayCircle(Vector, Vector, Vector, int);

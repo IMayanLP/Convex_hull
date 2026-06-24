@@ -15,6 +15,8 @@ add_executable(main
         utils/utils.cpp
         utils/convexHull.h
         utils/convexHull.cpp
+        utils/triangulation.h
+        utils/triangulation.cpp
 )
 
 target_include_directories(main PRIVATE
@@ -54,6 +56,31 @@ target_link_libraries(viewConvexHull
         glfw3
 )
 
+add_executable(viewTriangulation
+        viewTriangulation.cpp
+        external/glad/src/gl.c
+        utils/utils.h
+        utils/utils.cpp
+        utils/convexHull.h
+        utils/convexHull.cpp
+        utils/triangulation.h
+        utils/triangulation.cpp
+)
+
+target_include_directories(viewTriangulation PRIVATE
+        external/glfw/include
+        external/glad/include
+)
+
+target_link_directories(viewTriangulation PRIVATE
+        external/glfw/lib-mingw-w64
+)
+
+target_link_libraries(viewTriangulation
+        opengl32
+        glfw3
+)
+
 add_executable(theme
         theme.cpp
         external/glad/src/gl.c
@@ -61,6 +88,8 @@ add_executable(theme
         utils/utils.cpp
         utils/convexHull.h
         utils/convexHull.cpp
+        utils/triangulation.h
+        utils/triangulation.cpp
 )
 
 target_include_directories(theme PRIVATE
@@ -73,52 +102,6 @@ target_link_directories(theme PRIVATE
 )
 
 target_link_libraries(theme
-        opengl32
-        glfw3
-)
-
-add_executable(main3d
-        main3d.cpp
-        external/glad/src/gl.c
-        utils/utils.h
-        utils/utils.cpp
-        utils/convexHull.h
-        utils/convexHull.cpp
-)
-
-target_include_directories(main3d PRIVATE
-        external/glfw/include
-        external/glad/include
-)
-
-target_link_directories(main3d PRIVATE
-        external/glfw/lib-mingw-w64
-)
-
-target_link_libraries(main3d
-        opengl32
-        glfw3
-)
-
-add_executable(theme3d
-        theme3d.cpp
-        external/glad/src/gl.c
-        utils/utils.h
-        utils/utils.cpp
-        utils/convexHull.h
-        utils/convexHull.cpp
-)
-
-target_include_directories(theme3d PRIVATE
-        external/glfw/include
-        external/glad/include
-)
-
-target_link_directories(theme3d PRIVATE
-        external/glfw/lib-mingw-w64
-)
-
-target_link_libraries(theme3d
         opengl32
         glfw3
 )

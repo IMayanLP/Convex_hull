@@ -1,10 +1,10 @@
 ﻿#include <iostream>
-#include "utils/convexHull.h"
+#include "utils/triangulation.h"
 
 int main() {
     glfwInit();
 
-    GLFWwindow* window = glfwCreateWindow(SCREEN_SIZE, SCREEN_SIZE, "Trabalho 1 - Fecho Convexo", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(SCREEN_SIZE, SCREEN_SIZE, "Trabalho 2 - Triangulacao", NULL, NULL);
     glfwMakeContextCurrent(window);
     gladLoadGL();
 
@@ -30,33 +30,104 @@ int main() {
 
     for (auto& object : theme) {
         object.convex_hull = convexHull(object.points);
+        object.triangulation = delaunayTriangulation(object.points, object.convex_hull);
     }
 
+    exportarOBJ("../assets/output.obj", theme, false, true);
+
     for (auto object: theme) {
-        std::cout << "Fecho convexo do grupo: " << object.name << std::endl;
+        std::cout << "\nFecho convexo do grupo: " << object.name << std::endl;
         for (auto p : object.convex_hull) {
             std::cout << AllPoints[p].id << " ";
         }
+
+        std::cout << "\nTriangulacao do grupo: \n";
+        for (auto f: object.triangulation) {
+            std::cout << "f [" << AllPoints[f.a].id << " " << AllPoints[f.b].id << " " << AllPoints[f.c].id << "]" << std::endl;
+        }
+
+        if (isDelaunay(object.triangulation, object.points)) std::cout << "Delaunay valido para o grupo: "<< object.name << "\n";
+        else std::cout << "Triangulacao invalida para esse grupo\n";
+
         std::cout << std::endl;
     }
 
     float angle = 0.0f;
 
-    exportarOBJ("../assets/output.obj", theme);
+    int showLayer = -1;
+    bool upPressedLastFrame = false;
+    bool downPressedLastFrame = false;
+
+    bool showDelaunayCircles = false;
+    bool onePressedLastFrame = false;
+
+    bool showTriangulation = true;
+    bool twoPressedLastFrame = false;
 
     bool showInternalPoints = true;
-    bool spacePressedLastFrame = false;
+    bool threePressedLastFrame = false;
+
+    bool showColors = false;
+    bool fourPressedLastFrame = false;
 
     while (!glfwWindowShouldClose(window)) {
         angle += 0.5f;
         if (angle >= 360.0f) angle -= 360.0f;
 
-        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-            if (!spacePressedLastFrame) {
-                showInternalPoints = !showInternalPoints;
-                spacePressedLastFrame = true;
+        // CONTROLES
+
+        if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) {
+            if (!onePressedLastFrame) {
+                showDelaunayCircles = !showDelaunayCircles;
+                onePressedLastFrame = true;
             }
-        } else spacePressedLastFrame = false;
+        } else onePressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) {
+            if (!twoPressedLastFrame) {
+                showTriangulation = !showTriangulation;
+                twoPressedLastFrame = true;
+            }
+        } else twoPressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) {
+            if (!threePressedLastFrame) {
+                showInternalPoints = !showInternalPoints;
+                threePressedLastFrame = true;
+            }
+        } else threePressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_4) == GLFW_PRESS) {
+            if (!fourPressedLastFrame) {
+                showColors = !showColors;
+                fourPressedLastFrame = true;
+            }
+        } else fourPressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_M) == GLFW_PRESS) {
+            double mouseX, mouseY;
+            glfwGetCursorPos(window, &mouseX, &mouseY);
+
+            std::cout << "Mouse: " << mouseX - 400 << ", " << (mouseY - 400) * -1 << std::endl;
+        }
+
+        if (glfwGetKey(window, GLFW_KEY_UP) == GLFW_PRESS) {
+            if (!upPressedLastFrame) {
+                if (showLayer < (int)theme.size() - 1) showLayer++;
+                else showLayer = -1;
+                upPressedLastFrame = true;
+            }
+        } else upPressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_DOWN) == GLFW_PRESS) {
+            if (!downPressedLastFrame) {
+                if (showLayer > -1) showLayer--;
+                else showLayer = (int)theme.size() - 1;
+                downPressedLastFrame = true;
+            }
+        } else downPressedLastFrame = false;
+
+        // RENDER
 
         glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
@@ -71,25 +142,12 @@ int main() {
         glEnd();
 
         glPointSize(4);
-        glColor3f(0.0f, 0.0f, 1.0f);
-        for (auto object: theme) {
-            if (object.name == "Pa") {
-                for (int i = 0; i < 4; i++) {
-                    glPushMatrix();
-                    glRotatef(angle + (i * 90.0f), 0.0f, 0.0f, 1.0f);
-                    printPolygon(object.convex_hull, object.color);
-                    if (showInternalPoints) printPoints(object.points);
-                    glPopMatrix();
-                }
-            } else if (object.name == "PaCentro") {
-                glPushMatrix();
-                glRotatef(angle, 0.0f, 0.0f, 1.0f);
-                printPolygon(object.convex_hull, object.color);
-                if (showInternalPoints) printPoints(object.points);
-                glPopMatrix();
-            } else {
-                printPolygon(object.convex_hull, object.color);
-                if (showInternalPoints) printPoints(object.points);
+
+        if (showLayer != -1) {
+            printObject(theme[showLayer], angle, showColors, showTriangulation, showDelaunayCircles,showInternalPoints);
+        } else {
+            for (auto object: theme) {
+                printObject(object, angle, showColors, showTriangulation, showDelaunayCircles,showInternalPoints);
             }
         }
 

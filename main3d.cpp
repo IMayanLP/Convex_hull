@@ -4,7 +4,7 @@
 int main() {
     glfwInit();
 
-    GLFWwindow* window = glfwCreateWindow(SCREEN_SIZE, SCREEN_SIZE, "Trabalho 1 - Fecho Convexo", NULL, NULL);
+    GLFWwindow* window = glfwCreateWindow(SCREEN_SIZE, SCREEN_SIZE, "Trabalho 2 - Triangulacao", NULL, NULL);
     glfwMakeContextCurrent(window);
     gladLoadGL();
 
