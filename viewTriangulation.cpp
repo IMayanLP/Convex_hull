@@ -17,6 +17,9 @@ int main() {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
+    std::vector<Object> theme;
+    theme = carregarOBJ("../assets/cube.obj");
+
     Object polygon;
 
     update = [&]() {
@@ -25,7 +28,7 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     };
 
-    polygon.points = gerarPontosAleatorios(100, false);
+    polygon.points = theme[0].points;
     polygon.convex_hull = convexHull(polygon.points);
     polygon.triangulation = viewDelaunayTriangulation(polygon.points, polygon.convex_hull);
 

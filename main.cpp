@@ -19,9 +19,10 @@ int main() {
 
     Object polygon;
     // polygon.points = gerarPontosAleatorios(100, false);
-    polygon.points = gerarPontosAleatoriosComDistMin(100, 50);
+    polygon.points = gerarPontosAleatoriosComDistMin(10, 50);
     polygon.convex_hull = convexHull(polygon.points);
     polygon.triangulation = delaunayTriangulation(polygon.points, polygon.convex_hull);
+    polygon.arbitraty_triangulation = arbitraryTriangulation(polygon.points, polygon.convex_hull);
 
     std::cout << "Fecho Convexo: ";
     for (auto i: polygon.convex_hull) {
@@ -43,21 +44,46 @@ int main() {
     bool showDelaunayCircles = false;
     bool onePressedLastFrame = false;
     bool twoPressedLastFrame = false;
+    bool showDelaunayOrArbitrary = true;
+    bool threePressedLastFrame = false;
+    bool spacePressedLastFrame = false;
 
     while (!glfwWindowShouldClose(window)) {
         if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) {
-            if (!twoPressedLastFrame) {
+            if (!onePressedLastFrame) {
                 showDelaunayCircles = !showDelaunayCircles;
+                onePressedLastFrame = true;
+            }
+        } else onePressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) {
+            if (!twoPressedLastFrame) {
+                showConvexHull = !showConvexHull;
                 twoPressedLastFrame = true;
             }
         } else twoPressedLastFrame = false;
 
-        if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) {
-            if (!onePressedLastFrame) {
-                showConvexHull = !showConvexHull;
-                onePressedLastFrame = true;
+        if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) {
+            if (!threePressedLastFrame) {
+                showDelaunayOrArbitrary = !showDelaunayOrArbitrary;
+                threePressedLastFrame = true;
             }
-        } else onePressedLastFrame = false;
+        } else threePressedLastFrame = false;
+
+        if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
+            if (!spacePressedLastFrame) {
+                double mouseX, mouseY;
+                glfwGetCursorPos(window, &mouseX, &mouseY);
+                int newPoint = gerarPonto(mouseX - 400, (mouseY - 400) * -1);
+
+                polygon.points.push_back(newPoint);
+                polygon.convex_hull = convexHull(polygon.points);
+                polygon.triangulation = delaunayTriangulation(polygon.points, polygon.convex_hull);
+                polygon.arbitraty_triangulation = arbitraryTriangulation(polygon.points, polygon.convex_hull);
+
+                spacePressedLastFrame = true;
+            }
+        } else spacePressedLastFrame = false;
 
         glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
@@ -78,7 +104,7 @@ int main() {
         }
         glEnd();
 
-        if (showDelaunayCircles) {
+        if (showDelaunayCircles && showDelaunayOrArbitrary) {
             glColor3f(0.0f, 0.0f, 1.0f);
             for (const auto &f: polygon.triangulation) {
                 Vector a = {AllPoints[f.a].x, AllPoints[f.a].y};
@@ -87,15 +113,35 @@ int main() {
 
                 drawDelaunayCircle(a, b, c, 100);
             }
+        } else if (showDelaunayCircles && !showDelaunayOrArbitrary) {
+            glColor3f(0.0f, 0.0f, 1.0f);
+            for (const auto &f: polygon.arbitraty_triangulation) {
+                Vector a = {AllPoints[f.a].x, AllPoints[f.a].y};
+                Vector b = {AllPoints[f.b].x, AllPoints[f.b].y};
+                Vector c = {AllPoints[f.c].x, AllPoints[f.c].y};
+
+                drawDelaunayCircle(a, b, c, 100);
+            }
         }
 
-        glColor3f(1.0f, 0.0f, 0.0f);
-        for (const auto &f: polygon.triangulation) {
-            glBegin(GL_LINE_LOOP);
-            glVertex2f(AllPoints[f.a].x, AllPoints[f.a].y);
-            glVertex2f(AllPoints[f.b].x, AllPoints[f.b].y);
-            glVertex2f(AllPoints[f.c].x, AllPoints[f.c].y);
-            glEnd();
+        if (showDelaunayOrArbitrary) {
+            glColor3f(1.0f, 0.0f, 0.0f);
+            for (const auto &f: polygon.triangulation) {
+                glBegin(GL_LINE_LOOP);
+                glVertex2f(AllPoints[f.a].x, AllPoints[f.a].y);
+                glVertex2f(AllPoints[f.b].x, AllPoints[f.b].y);
+                glVertex2f(AllPoints[f.c].x, AllPoints[f.c].y);
+                glEnd();
+            }
+        } else {
+            glColor3f(1.0f, 0.0f, 0.0f);
+            for (const auto &f: polygon.arbitraty_triangulation) {
+                glBegin(GL_LINE_LOOP);
+                glVertex2f(AllPoints[f.a].x, AllPoints[f.a].y);
+                glVertex2f(AllPoints[f.b].x, AllPoints[f.b].y);
+                glVertex2f(AllPoints[f.c].x, AllPoints[f.c].y);
+                glEnd();
+            }
         }
 
         if (showConvexHull) {

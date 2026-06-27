@@ -38,10 +38,14 @@ struct Object {
     std::vector<int> convex_hull;
     std::vector<Face> convex_hull_3d;
     std::vector<Face> triangulation;
+    std::vector<Face> arbitraty_triangulation;
+
 };
 
 extern std::vector<Point> AllPoints;
 
+// utils
+int gerarPonto(float, float);
 std::vector<int> gerarPontosAleatorios(int, bool);
 std::vector<int> gerarPontosAleatoriosComDistMin(int, float);
 
@@ -56,8 +60,11 @@ bool cw(Vector, Vector);
 
 bool edgeFind(Face&, Edge);
 
+// obj
 std::vector<Object> carregarOBJ(const std::string&);
 void exportarOBJ(const std::string&, const std::vector<Object>&, bool, bool);
+
+// render
 void printPoints(std::vector<int>&);
 void printObject(Object, float, bool, bool, bool, bool);
 void printPolygon(std::vector<int>&, std::vector<Face>&, Color, bool, bool, bool);

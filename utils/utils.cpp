@@ -7,6 +7,17 @@
 std::mt19937 gen(std::random_device{}());
 std::vector<Point> AllPoints;
 
+int gerarPonto(float x, float y) {
+    Point p;
+    p.x = x;
+    p.y = y;
+    p.id = AllPoints.size();
+
+    AllPoints.push_back(p);
+
+    return p.id;
+}
+
 std::vector<int> gerarPontosAleatorios(int qtd, bool zAxis) {
     std::vector<int> pontos;
 

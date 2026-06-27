@@ -3,6 +3,7 @@
 
 extern Edge selectedEdge;
 extern int testedPoint;
+extern bool findBestPoint;
 extern std::vector<Face> tempTriangulation;
 
 std::vector<Face> delaunayTriangulation(std::vector<int>&, std::vector<int>&);
@@ -16,3 +17,7 @@ bool inCircle(int, int, int, int);
 
 std::vector<Face> viewDelaunayTriangulation(std::vector<int>&, std::vector<int>&);
 void renderTriangulation(const Object&, GLFWwindow*);
+
+// Para testes
+std::vector<Face> arbitraryTriangulation(std::vector<int>&, std::vector<int>&);
+bool pointInTriangle(int, int, int, int);
