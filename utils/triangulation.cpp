@@ -72,13 +72,14 @@ std::vector<Face> delaunayTriangulation(std::vector<int> &points, std::vector<in
             Vector ab_prodV = {AllPoints[e.b].x - AllPoints[e.a].x, AllPoints[e.b].y - AllPoints[e.a].y};
             Vector ap_prodV = {AllPoints[p].x - AllPoints[e.a].x, AllPoints[p].y - AllPoints[e.a].y};
 
-            if (prodVetorial2d(ab_prodV, ap_prodV) >= 0) continue;
+            if (std::abs(prodVetorial2d(ab_prodV, ap_prodV)) < 1e-6f) continue; // ignorar colineares
+            if (prodVetorial2d(ab_prodV, ap_prodV) >= 0) continue; // ignorar pontos a esquerda
 
             Vector ap = {AllPoints[p].x - AllPoints[e.a].x, AllPoints[p].y - AllPoints[e.a].y};
             Vector bp = {AllPoints[p].x - AllPoints[e.b].x, AllPoints[p].y - AllPoints[e.b].y};
 
             float n = norma(ap) * norma(bp);
-            if (n < 1e-6f) continue;
+            if (n < 1e-6f) continue; // previnir divisão por 0
 
             float cos = prodEscalar(ap, bp) / n;
 
@@ -96,8 +97,6 @@ std::vector<Face> delaunayTriangulation(std::vector<int> &points, std::vector<in
         Vector ap = {AllPoints[bestP].x - AllPoints[e.a].x, AllPoints[bestP].y - AllPoints[e.a].y};
 
         if (cw(ab, ap)) std::swap(newTriangle.b, newTriangle.c);
-
-        if (std::abs(prodVetorial2d(ab, ap)) < 1e-6f) continue; // ignorar pontos colineares (face de area 0)
 
         bool faceExists = false;
         for (const Face &f: triangulation) {
@@ -197,6 +196,90 @@ bool edgeInHull(std::vector<int> &hull, Edge e) {
     }
     return false;
 }
+
+std::vector<Face> delaunayTriangulationByTheHull(std::vector<int> &points, std::vector<int> &hull) {
+    std::vector<Face> triangulation = {};
+    std::queue<Edge> queue = {};
+
+    for (int i = 0; i < hull.size(); i++) {
+        queue.push({
+            hull[i],
+            hull[(i + 1) % hull.size()]
+        });
+    }
+
+    while (!queue.empty()) {
+        Edge e = queue.front();
+        queue.pop();
+
+        if (countAdj(triangulation, e) >= 2) continue;
+
+        int bestP = -1;
+        int collinearP = -1;
+        float minCos = 1e10f;
+
+        for (int p : points) {
+            if (p == e.a || p == e.b) continue;
+
+            Vector ab = {AllPoints[e.b].x - AllPoints[e.a].x, AllPoints[e.b].y - AllPoints[e.a].y};
+            Vector ap = {AllPoints[p].x - AllPoints[e.a].x, AllPoints[p].y - AllPoints[e.a].y};
+
+            if (std::abs(prodVetorial2d(ab, ap)) < 1e-6f) {
+                float dot = prodEscalar(ap, ab);
+
+                if (dot > 0 && dot < prodEscalar(ab, ab)) {
+                    collinearP = p;
+                    break;
+                }
+
+                continue;
+            }
+
+            if (prodVetorial2d(ab, ap) >= 0) continue;
+
+            Vector bp = {AllPoints[p].x - AllPoints[e.b].x, AllPoints[p].y - AllPoints[e.b].y};
+
+            float n = norma(ap) * norma(bp);
+            if (n < 1e-6f) continue;
+
+            float cos = prodEscalar(ap, bp) / n;
+
+            if (cos < minCos) {
+                minCos = cos;
+                bestP = p;
+            }
+        }
+
+        if (collinearP != -1) {
+            queue.push({e.a, collinearP});
+            queue.push({collinearP, e.b});
+            continue;
+        }
+
+        if (bestP == -1) continue;
+
+        Face newTriangle = {e.a, e.b, bestP};
+
+        Vector ab = {AllPoints[e.b].x - AllPoints[e.a].x, AllPoints[e.b].y - AllPoints[e.a].y};
+        Vector ap = {AllPoints[bestP].x - AllPoints[e.a].x, AllPoints[bestP].y - AllPoints[e.a].y};
+
+        if (cw(ab, ap)) std::swap(newTriangle.b, newTriangle.c);
+
+        bool faceExists = false;
+        for (const Face &f: triangulation) {
+            if (sameFace(f, newTriangle)) faceExists = true;
+        }
+
+        if (!faceExists) {
+            triangulation.push_back(newTriangle);
+            if (!edgeInHull(hull, {e.a, bestP})) queue.push({e.a, bestP});
+            if (!edgeInHull(hull, {bestP, e.b})) queue.push({bestP, e.b});
+        }
+    }
+
+    return triangulation;
+}
+
 
 
 
@@ -315,6 +398,125 @@ bool pointInTriangle(int a, int b, int c, int p) {
 
 
 // RENDER
+std::vector<Face> viewDelaunayTriangulationByTheHull(std::vector<int> &points, std::vector<int> &hull) {
+    std::vector<Face> triangulation = {};
+    std::queue<Edge> queue = {};
+
+    for (int i = 0; i < hull.size(); i++) {
+        queue.push({hull[i], hull[(i + 1) % hull.size()]});
+        tempTriangulation.push_back({hull[i], hull[(i + 1) % hull.size()], hull[i]});
+    }
+
+    update();
+
+    while (!queue.empty()) {
+        Edge e = queue.front();
+        queue.pop();
+
+        std::cout << "\nTestando aresta: (" << e.a << ", " << e.b << ")\n";
+
+        selectedEdge = {e.a, e.b};
+        findBestPoint = false;
+        update();
+
+        if (countAdj(triangulation, e) >= 2) continue;
+
+        int bestP = -1;
+        int collinearP = -1;
+        float minCos = 1e10f;
+
+        for (int p : points) {
+            if (p == e.a || p == e.b) continue;
+
+            testedPoint = p;
+            update();
+            std::cout << "Testando aresta para o ponto: " << AllPoints[p].id << " | ";
+
+            Vector ab = {AllPoints[e.b].x - AllPoints[e.a].x, AllPoints[e.b].y - AllPoints[e.a].y};
+            Vector ap = {AllPoints[p].x - AllPoints[e.a].x, AllPoints[p].y - AllPoints[e.a].y};
+
+            if (std::abs(prodVetorial2d(ab, ap)) < 1e-6f) {
+                float dot = prodEscalar(ap, ab);
+
+                if (dot > 0 && dot < prodEscalar(ab, ab)) {
+                    collinearP = p;
+                    break;
+                }
+
+                continue;
+            }
+
+            if (prodVetorial2d(ab, ap) >= 0) {
+                std::cout << "ponto na esquerda, ignore\n";
+                continue;
+            }
+
+            Vector bp = {AllPoints[p].x - AllPoints[e.b].x, AllPoints[p].y - AllPoints[e.b].y};
+
+            float n = norma(ap) * norma(bp);
+            if (n < 1e-6f) continue;
+
+            float cos = prodEscalar(ap, bp) / n;
+
+            std::cout << "cos = " << cos << " e minCos = " << minCos << " | ";
+
+            if (cos < minCos) {
+                std::cout << "novo minimo";
+                minCos = cos;
+                bestP = p;
+            }
+        }
+
+        if (collinearP != -1) {
+            queue.push({e.a, collinearP});
+            queue.push({collinearP, e.b});
+            continue;
+        }
+
+        if (bestP == -1) {
+            std::cout << "Nenhum ponto encontrado!";
+            findBestPoint = false;
+            continue;
+        }
+
+        testedPoint = bestP;
+        findBestPoint = true;
+        update();
+        update();
+        update();
+        std::cout << "Melhor ponto: " << AllPoints[bestP].id << "\n";
+        Face newTriangle = {e.a, e.b, bestP};
+
+        Vector ab = {AllPoints[e.b].x - AllPoints[e.a].x, AllPoints[e.b].y - AllPoints[e.a].y};
+        Vector ap = {AllPoints[bestP].x - AllPoints[e.a].x, AllPoints[bestP].y - AllPoints[e.a].y};
+
+        if (cw(ab, ap)) std::swap(newTriangle.b, newTriangle.c);
+
+        bool faceExists = false;
+        for (const Face &f: triangulation) {
+            if (sameFace(f, newTriangle)) {
+                std::cout << "Face: (" << newTriangle.a << ", " << newTriangle.b << ", " << newTriangle.c << ") ja existe\n";
+                faceExists = true;
+            }
+        }
+
+        if (!faceExists) {
+            triangulation.push_back(newTriangle);
+            tempTriangulation.push_back(newTriangle);
+            update();
+
+            if (!edgeInHull(hull, {e.a, bestP})) queue.push({e.a, bestP});
+            if (!edgeInHull(hull, {bestP, e.b})) queue.push({bestP, e.b});
+        }
+    }
+
+    selectedEdge = {-1, -1};
+    testedPoint = -1;
+    update();
+
+    return triangulation;
+}
+
 std::vector<Face> viewDelaunayTriangulation(std::vector<int> &points, std::vector<int> &hull) {
     std::vector<Face> triangulation = {};
     std::queue<Edge> queue = {};

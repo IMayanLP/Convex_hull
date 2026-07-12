@@ -19,7 +19,7 @@ int main() {
 
     Object polygon;
     // polygon.points = gerarPontosAleatorios(100, false);
-    polygon.points = gerarPontosAleatoriosComDistMin(10, 50);
+    polygon.points = gerarPontosAleatoriosComDistMin(40, 50);
     polygon.convex_hull = convexHull(polygon.points);
     polygon.triangulation = delaunayTriangulation(polygon.points, polygon.convex_hull);
     polygon.arbitraty_triangulation = arbitraryTriangulation(polygon.points, polygon.convex_hull);

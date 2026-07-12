@@ -17,8 +17,8 @@ int main() {
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
 
-    std::vector<Object> theme;
-    theme = carregarOBJ("../assets/cube.obj");
+    // std::vector<Object> theme;
+    // theme = carregarOBJ("../assets/cube.obj");
 
     Object polygon;
 
@@ -28,9 +28,9 @@ int main() {
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
     };
 
-    polygon.points = theme[0].points;
+    polygon.points = gerarPontosAleatoriosComDistMin(20, 50);
     polygon.convex_hull = convexHull(polygon.points);
-    polygon.triangulation = viewDelaunayTriangulation(polygon.points, polygon.convex_hull);
+    polygon.triangulation = viewDelaunayTriangulationByTheHull(polygon.points, polygon.convex_hull);
 
     std::cout << "Fecho Convexo: ";
     for (auto i: polygon.convex_hull) {
